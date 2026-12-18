@@ -1,2 +1,5 @@
 # pharmacyos-demo
-PharmacyOS product demo (BARQ)
+
+Product demo linked from the BARQ site. Static, self-contained, sample data only.
+
+Open `index.html`; no build step.

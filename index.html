@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PharmacyOS — Live demo</title>
+<meta name="description" content="Interactive demo of PharmacyOS: the pharmacy till, stock with batches and expiry, the owner dashboard and the paired phone scanner.">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="brand-name">PharmacyOS</span>
+    <span class="brand-tag">Live demo</span>
+  </div>
+  <div class="topbar-right">
+    <span class="pill pill--quiet" id="shiftPill">Shift open · 09:00</span>
+    <button class="net" id="netToggle" type="button" aria-pressed="false">
+      <span class="dot" id="netDot"></span><span id="netLabel">Online</span>
+    </button>
+    <button class="sync" id="syncBtn" type="button" hidden>
+      <span id="syncCount">0</span> queued · Sync
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+  <nav class="rail" aria-label="Sections">
+    <button class="rail-btn is-active" data-view="till" type="button"><span class="ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.6" y="1.6" width="5" height="5" rx="1.2"/><rect x="9.4" y="1.6" width="5" height="5" rx="1.2"/><rect x="1.6" y="9.4" width="5" height="5" rx="1.2"/><rect x="9.4" y="9.4" width="5" height="5" rx="1.2"/></svg></span>Till</button>
+    <button class="rail-btn" data-view="stock" type="button"><span class="ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4.4h12M2 8h12M2 11.6h12"/></svg></span>Stock</button>
+    <button class="rail-btn" data-view="owner" type="button"><span class="ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.4 13.6V9.2M8 13.6V4.4M13.6 13.6V6.8"/></svg></span>Owner</button>
+    <button class="rail-btn" data-view="scanner" type="button"><span class="ico"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="4.4" y="1.8" width="7.2" height="12.4" rx="1.6"/><path d="M7 12.2h2"/></svg></span>Scanner</button>
+    <div class="rail-foot">
+      <p class="rail-note">Demo data.<br>Nothing leaves this page.</p>
+    </div>
+  </nav>
+
+  <section class="view is-active" id="view-till">
+    <div class="pane pane--catalog">
+      <div class="pane-head">
+        <h1>Till</h1>
+        <input id="search" class="search" type="search" placeholder="Search name or barcode…" autocomplete="off">
+      </div>
+      <div class="grid" id="productGrid"></div>
+      <p class="empty" id="searchEmpty" hidden>No product matches that search.</p>
+    </div>
+    <aside class="pane pane--cart">
+      <div class="pane-head pane-head--tight">
+        <h2>Cart</h2>
+        <button class="link" id="clearCart" type="button">Clear</button>
+      </div>
+      <ul class="cart" id="cartLines"></ul>
+      <p class="cart-empty" id="cartEmpty">Scan or tap a product to start a sale.</p>
+      <div class="totals">
+        <div class="row"><span>Subtotal</span><span id="subtotal">EGP 0.00</span></div>
+        <div class="row"><span>Discount</span><span id="discount">EGP 0.00</span></div>
+        <div class="row row--total"><span>Total</span><span id="total">EGP 0.00</span></div>
+        <div class="pay">
+          <button class="pay-btn is-active" data-pay="Cash" type="button">Cash</button>
+          <button class="pay-btn" data-pay="Card" type="button">Card</button>
+        </div>
+        <button class="cta" id="completeSale" type="button" disabled>Complete sale</button>
+        <p class="cart-foot" id="cartFoot">Stock is checked against the batch on the shelf.</p>
+      </div>
+    </aside>
+  </section>
+
+  <section class="view" id="view-stock">
+    <div class="pane pane--wide">
+      <div class="pane-head">
+        <h1>Stock</h1>
+        <input id="stockSearch" class="search" type="search" placeholder="Filter stock…" autocomplete="off">
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Product</th><th>Batch</th><th class="num">On hand</th><th>Expiry</th><th>Status</th><th class="num">Value</th></tr>
+          </thead>
+          <tbody id="stockRows"></tbody>
+        </table>
+      </div>
+      <div class="legend">
+        <span class="chip chip--ok">OK</span>
+        <span class="chip chip--soon">Expiring soon</span>
+        <span class="chip chip--low">Low stock</span>
+        <span class="chip chip--out">Out</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-owner">
+    <div class="pane pane--wide">
+      <div class="pane-head"><h1>Owner dashboard</h1><span class="pill pill--quiet" id="ownerStamp">Today</span></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="owner-grid">
+        <div class="card">
+          <h3>Last 7 days</h3>
+          <div class="chart" id="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Running out</h3>
+          <ul class="list" id="lowList"></ul>
+        </div>
+        <div class="card">
+          <h3>Expiring within 90 days</h3>
+          <ul class="list" id="expiryList"></ul>
+        </div>
+        <div class="card">
+          <h3>Top sellers today</h3>
+          <ul class="list" id="topList"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-scanner">
+    <div class="pane pane--wide scanner-view">
+      <div class="scanner-copy">
+        <h1>Phone scanner</h1>
+        <p>The phone pairs to this till with a code, then scans into the open sale. No extra hardware.</p>
+        <div class="pair">
+          <span class="pair-label">Pairing code</span>
+          <strong class="pair-code">482 913</strong>
+          <span class="pill pill--ok">Paired · Android</span>
+        </div>
+        <button class="cta cta--ghost" id="simulateScan" type="button">Simulate a scan</button>
+        <p class="scan-note" id="scanNote">Waiting for a scan…</p>
+      </div>
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="phone-screen">
+          <div class="cam" id="cam">
+            <div class="cam-frame"><span class="beam" id="beam"></span></div>
+            <p class="cam-hint">Point at a barcode</p>
+          </div>
+          <div class="phone-list" id="phoneList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="receipt-wrap" id="receiptWrap" hidden>
+  <div class="receipt" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+    <h2 id="receiptTitle">Sale complete</h2>
+    <p class="receipt-sub" id="receiptSub"></p>
+    <ul class="receipt-lines" id="receiptLines"></ul>
+    <div class="receipt-total"><span>Total</span><span id="receiptTotal"></span></div>
+    <p class="receipt-note" id="receiptNote"></p>
+    <div class="receipt-actions">
+      <button class="cta cta--ghost" id="receiptClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">
+  <span>PharmacyOS demo · sample data, no real patients or prices</span>
+  <a href="https://barq-tau.vercel.app" target="_blank" rel="noreferrer">Built by BARQ ↗</a>
+</footer>
+<script src="./app.js"></script>
+</body>
+</html>
